@@ -1,122 +1,88 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, BookOpen, ShieldCheck, Lock, Key, XCircle, Loader2 } from 'lucide-react';
+import { User, Eye, EyeOff, Loader2, ArrowLeft } from 'lucide-react';
 
-export default function LoginPage({ currentUser, setCurrentUser, t, isDark }) {
-  const navigate = useNavigate();
+export default function LoginPage({ currentUser, setCurrentUser }) {
   const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({ username: '', email: '', password: '' });
-  const [showAdminModal, setShowAdminModal] = useState(false);
-  const [adminPasscode, setAdminPasscode] = useState('');
-  const [isShaking, setIsShaking] = useState(false);
+  const [formData, setFormData] = useState({ username: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
 
+  // Semakan keselamatan awal
   useEffect(() => { 
       if (currentUser) {
-          if (currentUser.role === 'admin') navigate('/admin-dashboard', { replace: true });
-          else navigate('/dashboard', { replace: true });
+          window.location.hash = currentUser.role === 'admin' ? '/admin-dashboard' : '/dashboard';
       }
-  }, [currentUser, navigate]);
+  }, [currentUser]);
 
+  // FUNGSI PAKSA LOGIN (STUDENT)
   const handleLogin = (e) => {
     e.preventDefault(); 
     setLoading(true);
     setTimeout(() => { 
         setLoading(false); 
-        if (formData.email && formData.username) { 
-            const membersDb = JSON.parse(localStorage.getItem('educycle_members_db') || '{}');
-            const memberData = membersDb[formData.email];
-            
-            setCurrentUser({ 
-                name: formData.username, 
-                email: formData.email, 
-                role: 'user', 
-                isMember: !!memberData, 
-                memberId: memberData?.memberId || null 
-            }); 
-            navigate('/dashboard', { replace: true });
-        } 
-    }, 800);
+        const isAdmin = formData.username.toLowerCase() === 'admin';
+        const userObj = isAdmin 
+            ? { name: 'System Admin', email: 'admin@educycle.com', role: 'admin' }
+            : { name: formData.username, email: `${formData.username}@campus.edu.my`, role: 'user' };
+        
+        setCurrentUser(userObj);
+        
+        // CARA NUKLEAR: Paksa browser tukar link terus!
+        window.location.hash = isAdmin ? '/admin-dashboard' : '/dashboard';
+    }, 500);
   };
 
-  const handlePasscodeChange = (e) => {
-      const val = e.target.value;
-      setAdminPasscode(val);
-      
-      if (val.length === 4) {
-          if (val === '1234') { 
-              setCurrentUser({ name: 'Administrator', email: 'admin@educycle.com', role: 'admin' }); 
-              setShowAdminModal(false);
-              navigate('/admin-dashboard', { replace: true });
-          } else { 
-              setIsShaking(true);
-              setTimeout(() => { setIsShaking(false); setAdminPasscode(''); }, 300);
-          }
-      }
+  // FUNGSI PAKSA PINTASAN ADMIN
+  const handleAdminShortcut = () => {
+      setCurrentUser({ name: 'System Admin', email: 'admin@educycle.com', role: 'admin' });
+      window.location.hash = '/admin-dashboard';
   };
 
   return (
-    <div className={`min-h-screen flex flex-col lg:flex-row ${isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-800'}`}>
-       <div className="hidden lg:flex w-1/2 bg-slate-900 relative items-center justify-center overflow-hidden">
-           <img src="https://images.unsplash.com/photo-1518173946687-a4c8892bbd9f?q=80&w=2670&auto=format&fit=crop" className="absolute inset-0 w-full h-full object-cover opacity-40" alt="Login"/>
-           <div className="relative z-10 text-white p-12">
-               <h1 className="text-6xl font-black mb-6">Join the<br/>Cycle.</h1>
-               <p className="text-xl text-slate-300">Staff & Students United for a Greener Future.</p>
-           </div>
-       </div>
-       <div className="w-full lg:w-1/2 flex flex-col justify-center px-8 md:px-24 py-12 relative h-screen">
-          <button onClick={() => navigate('/')} className={`absolute top-8 left-8 flex items-center gap-2 font-bold text-sm ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-400 hover:text-slate-800'}`}>
-              <ArrowLeft size={16}/> Back
-          </button>
-          <div className="mb-8">
-              <div className="flex items-center gap-2 font-black text-2xl text-emerald-600 mb-2">
-                  <BookOpen size={28}/> EDUCYCLE
-              </div>
-              <h2 className="text-3xl md:text-4xl font-black">{t?.access || "Login"}</h2>
-              <p className="text-slate-500 mt-2 text-sm md:text-base">Enter your details to sync your contribution.</p>
-          </div>
-          <form onSubmit={handleLogin} className="space-y-4">
-             <div>
-                 <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Username</label>
-                 <input type="text" required onChange={e => setFormData({...formData, username: e.target.value})} className={`w-full border rounded-xl p-3 md:p-4 font-bold outline-none focus:ring-2 focus:ring-emerald-500 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}/>
-             </div>
-             <div>
-                 <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Email Address</label>
-                 <input type="email" required onChange={e => setFormData({...formData, email: e.target.value})} className={`w-full border rounded-xl p-3 md:p-4 font-bold outline-none focus:ring-2 focus:ring-emerald-500 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}/>
-             </div>
-             <div>
-                 <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Password</label>
-                 <input type="password" required onChange={e => setFormData({...formData, password: e.target.value})} className={`w-full border rounded-xl p-3 md:p-4 font-bold outline-none focus:ring-2 focus:ring-emerald-500 ${isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'}`}/>
-             </div>
-             <button disabled={loading} className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg transition-transform active:scale-95 flex justify-center items-center gap-2">
-                 {loading ? <Loader2 className="animate-spin"/> : "Secure Login"}
-             </button>
-          </form>
-          <div className="mt-8 flex justify-center">
-              <button type="button" onClick={() => setShowAdminModal(true)} className="text-[10px] text-slate-400 font-bold uppercase tracking-widest hover:text-emerald-500 transition-colors flex items-center gap-1">
-                  <ShieldCheck size={12}/> {t?.admin || "Admin"}
-              </button>
-          </div>
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-hidden font-sans">
+       <div className="absolute inset-0 z-0">
+           <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=2000&auto=format&fit=crop" className="w-full h-full object-cover" alt="Hills"/>
+           <div className="absolute inset-0 bg-black/20"></div>
        </div>
        
-       {showAdminModal && (
-           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in px-4">
-               <div className={`bg-slate-900 w-full max-w-sm p-8 rounded-3xl shadow-2xl border border-slate-700 relative ${isShaking ? 'animate-shake' : ''}`}>
-                   <button onClick={() => setShowAdminModal(false)} className="absolute top-4 right-4 text-slate-500 hover:text-white"><XCircle/></button>
-                   <div className="text-center mb-6">
-                       <div className="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-700"><Lock size={32} className="text-emerald-500"/></div>
-                       <h3 className="text-xl font-bold text-white">Security Clearance</h3>
-                       <p className="text-xs text-slate-400 mt-1">Authorized Personnel Only</p>
-                   </div>
-                   <div className="mb-6">
-                       <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 block text-center">Enter Passcode</label>
-                       <div className="relative">
-                           <Key className="absolute left-4 top-3.5 text-slate-500" size={18}/>
-                           <input type="password" maxLength="4" autoFocus value={adminPasscode} onChange={handlePasscodeChange} placeholder="• • • •" className="w-full bg-slate-950 border border-slate-700 text-white text-center text-2xl tracking-[0.5em] rounded-xl p-3 font-bold outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all placeholder-slate-700"/>
-                       </div>
-                   </div>
-               </div>
-           </div>
-       )}
+       <a href="#/" className="absolute z-10 top-6 left-6 sm:top-8 sm:left-8 flex items-center gap-2 text-xs sm:text-sm font-bold text-white hover:text-emerald-300 transition-colors uppercase tracking-widest drop-shadow-md">
+           <ArrowLeft size={16}/> Back
+       </a>
+       
+       <div className="w-full max-w-md p-6 sm:p-8 md:p-10 relative z-10 bg-white/10 backdrop-blur-xl border border-white/30 rounded-[2rem] sm:rounded-[2.5rem] shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] text-white anim-fade-up">
+          <div className="mb-6 sm:mb-8 text-left mt-4 sm:mt-0">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2 drop-shadow-sm">Login</h2>
+              <p className="text-xs sm:text-sm font-medium opacity-90 drop-shadow-sm">Welcome back please login to your account</p>
+          </div>
+          
+          <form onSubmit={handleLogin} className="space-y-4 sm:space-y-5">
+             <div className="relative">
+                 <div className="absolute inset-y-0 right-5 flex items-center pointer-events-none opacity-60">
+                     <User size={16} className="sm:w-5 sm:h-5"/>
+                 </div>
+                 <input type="text" placeholder="User Name" required onChange={e => setFormData({...formData, username: e.target.value})} className="w-full bg-transparent border border-white/40 rounded-full px-5 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium outline-none transition-all focus:border-white focus:bg-white/10 text-white placeholder-white/60"/>
+             </div>
+             
+             <div className="relative">
+                 <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-5 flex items-center opacity-60 hover:opacity-100 transition-opacity">
+                     {showPassword ? <Eye size={16} className="sm:w-5 sm:h-5"/> : <EyeOff size={16} className="sm:w-5 sm:h-5"/>}
+                 </button>
+                 <input type={showPassword ? "text" : "password"} placeholder="Password" required onChange={e => setFormData({...formData, password: e.target.value})} className="w-full bg-transparent border border-white/40 rounded-full px-5 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium outline-none transition-all focus:border-white focus:bg-white/10 text-white placeholder-white/60"/>
+             </div>
+             
+             <button disabled={loading} className="w-full py-3 sm:py-4 mt-2 sm:mt-4 rounded-full font-bold text-sm sm:text-base transition-all hover:scale-[1.02] active:scale-95 bg-gradient-to-r from-[#9dc63e] to-[#299555] text-white shadow-[0_8px_20px_rgba(41,149,85,0.4)] flex justify-center items-center gap-2">
+                 {loading ? <Loader2 className="animate-spin" size={18}/> : "Login"}
+             </button>
+          </form>
+          
+          <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 text-center border-t border-white/10">
+              <p className="text-[10px] sm:text-xs opacity-90 font-medium">
+                  System Administrator? 
+                  <span onClick={handleAdminShortcut} className="font-bold text-emerald-400 hover:underline cursor-pointer ml-1">
+                      Admin Console
+                  </span>
+              </p>
+          </div>
+       </div>
     </div>
   );
 }

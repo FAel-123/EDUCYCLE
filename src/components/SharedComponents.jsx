@@ -1,288 +1,357 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
-  CheckCircle, XCircle, AlertTriangle, Loader2, AlertCircle, X, 
-  Megaphone, Package, Clock, ShoppingBag, Heart, Copy, Check, 
-  Users, Star, Globe, Sun, Moon, BookOpen, Home
+  Sun, Moon, Settings, XCircle, CheckCircle, Camera, Loader2, 
+  Plus, HeartHandshake, Building2, CreditCard, ArrowRight, Package, ShoppingBag, X, Focus, Scan
 } from 'lucide-react';
-import { supabase } from '../supabaseClient';
-import { VOLUNTEER_ROLES } from '../data/constants';
+import { WASTE_OPTIONS } from '../data/constants';
+
+export const glassClass = (isDark) => isDark 
+  ? 'bg-slate-950/40 backdrop-blur-2xl border border-white/10 shadow-2xl' 
+  : 'bg-white/70 backdrop-blur-2xl border border-white/50 shadow-xl';
+
+export const inputClass = (isDark) => `w-full bg-black/5 dark:bg-white/5 border rounded-2xl p-4 font-bold text-sm outline-none transition-all ${
+  isDark ? 'border-white/10 focus:border-emerald-500 text-white placeholder-slate-500' : 'border-slate-200 focus:border-emerald-500 text-slate-900 placeholder-slate-400'
+}`;
+
+export const btnGlassResponsive = "relative overflow-hidden bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_10px_40px_rgba(255,255,255,0.2)] shadow-[0_8px_30px_rgba(0,0,0,0.2)] active:scale-95 font-bold rounded-full flex justify-center items-center gap-2";
 
 export const Toast = ({ message, type, onClose }) => {
-  useEffect(() => { const timer = setTimeout(onClose, 2000); return () => clearTimeout(timer); }, [onClose]);
+  useEffect(() => { 
+    const timer = setTimeout(onClose, 3000); 
+    return () => clearTimeout(timer); 
+  }, [onClose]);
+
   return (
-    <div className={`fixed top-4 right-4 z-100 px-4 py-3 md:px-6 md:py-4 rounded-xl shadow-2xl flex items-center gap-3 animate-in slide-in-from-right duration-300 ${type === 'error' ? 'bg-red-500 text-white' : 'bg-emerald-600 text-white'}`}>
-      {type === 'error' ? <XCircle size={24}/> : <CheckCircle size={24}/>}
-      <span className="font-medium text-sm md:text-base">{message}</span>
+    <div className={`fixed top-6 right-6 z-50 px-4 md:px-6 py-3 md:py-4 rounded-2xl flex items-center gap-3 animate-in slide-in-from-right duration-500 backdrop-blur-2xl border shadow-2xl max-w-[90vw] ${
+      type === 'error' ? 'bg-red-950/90 border-red-500/50 text-red-200' : 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200'
+    }`}>
+      {type === 'error' ? <XCircle size={20} className="shrink-0"/> : <CheckCircle size={20} className="shrink-0"/>}
+      <span className="font-bold text-xs md:text-sm tracking-wide">{message}</span>
     </div>
   );
 };
 
-export const NotFoundPage = () => {
-    const navigate = useNavigate();
-    return (
-        <div className="min-h-screen bg-emerald-600 flex flex-col items-center justify-center text-white p-6 text-center">
-            <BookOpen size={80} className="mb-6 animate-bounce" />
-            <h1 className="text-7xl md:text-9xl font-black mb-2">404</h1>
-            <button onClick={() => navigate('/')} className="bg-white text-emerald-700 px-6 py-3 rounded-full font-bold shadow-lg mt-4 flex items-center gap-2 hover:scale-105 transition-transform">
-                <Home size={20}/> Back to Home
-            </button>
-        </div>
-    );
-};
-
-export const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, isDark }) => {
-  if (!isOpen) return null;
-  return (
-    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-      <div className={`w-full max-w-sm md:max-w-md p-6 md:p-8 rounded-2xl shadow-2xl ${isDark ? 'bg-slate-900 border border-slate-700 text-white' : 'bg-white text-slate-900'}`}>
-        <div className="flex flex-col items-center text-center mb-6">
-            <div className="w-16 h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center mb-4"><AlertTriangle size={32}/></div>
-            <h3 className="text-xl md:text-2xl font-black">{title}</h3>
-            <p className="text-sm md:text-base opacity-70 mt-2">{message}</p>
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-            <button onClick={onClose} className={`py-3 rounded-xl font-bold text-sm md:text-base transition-colors ${isDark ? 'bg-slate-800 hover:bg-slate-700' : 'bg-slate-100 hover:bg-slate-200'}`}>Cancel</button>
-            <button onClick={onConfirm} className="py-3 rounded-xl font-bold text-sm md:text-base bg-red-500 hover:bg-red-600 text-white transition-colors">Delete</button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export const SettingsToggles = ({ language, setLanguage, isDark, setIsDark, isLanding = false }) => (
-    <div className="flex items-center gap-2 md:gap-3">
-        <button onClick={setLanguage} className={`px-3 py-2 rounded-full font-bold text-xs md:text-sm flex items-center gap-2 border transition-colors ${isLanding ? 'bg-white/10 text-white border-white/20 hover:bg-white/20' : isDark ? 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`}>
-            <Globe size={16}/> {language === 'en' ? 'EN' : 'MS'}
-        </button>
-        <button onClick={setIsDark} className={`p-2 md:p-2.5 rounded-full border transition-colors ${isLanding ? 'bg-white/10 text-white border-white/20 hover:bg-white/20' : isDark ? 'bg-slate-800 text-yellow-400 border-slate-700 hover:bg-slate-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`}>
-            {isDark ? <Sun size={18}/> : <Moon size={18}/>}
-        </button>
-    </div>
+export const ThemeToggle = ({ isDark, setIsDark }) => ( 
+  <button onClick={setIsDark} className={`p-2 rounded-xl transition-all border ${isDark ? 'bg-white/5 border-white/10 hover:bg-white/20 text-yellow-400' : 'bg-white border-slate-200 hover:bg-slate-100 text-slate-700'}`}>
+    {isDark ? <Sun size={16}/> : <Moon size={16}/>}
+  </button> 
 );
 
-export const TeamCard = ({ member, isDark }) => (
-    <div className={`w-44 md:w-56 p-5 md:p-6 rounded-2xl relative group flex flex-col items-center text-center z-10 transition-transform hover:-translate-y-2 ${isDark ? 'bg-slate-900 border border-slate-800' : 'bg-white shadow-xl'}`}>
-        <div className={`w-16 h-16 md:w-20 md:h-20 mx-auto rounded-full flex items-center justify-center text-white mb-4 shadow-lg ${member.color}`}>
-            <member.icon size={28} className="md:w-8 md:h-8" />
+export const SettingsToggles = ({ language, setLanguage, isDark, setIsDark }) => (
+    <div className={`group flex items-center rounded-xl transition-all duration-500 ease-in-out border backdrop-blur-md cursor-pointer ${isDark ? 'bg-white/10 border-white/20 hover:bg-white/20' : 'bg-white/50 border-black/10 hover:bg-white/80 hover:shadow-sm'}`}>
+        <div className="p-2">
+          <Settings size={18} className={`transition-transform duration-500 group-hover:rotate-90 ${isDark ? 'text-white' : 'text-slate-800'}`} />
         </div>
-        <h3 className="text-base md:text-lg font-bold mb-1 leading-tight">{member.name}</h3>
-        <p className={`text-xs md:text-sm font-bold uppercase tracking-wider mb-3 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{member.role}</p>
-        <div className={`px-3 py-1 rounded-full text-xs font-medium w-full truncate ${isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>{member.dept}</div>
-    </div>
-);
-
-export const RedeemModal = ({ isOpen, onClose, reward, userPoints, onConfirm, isDark }) => {
-    if (!isOpen || !reward) return null;
-    const canAfford = userPoints >= reward.cost;
-    const [proc, setProc] = useState(false);
-    return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-            <div className={`w-full max-w-sm md:max-w-md p-6 md:p-8 rounded-3xl shadow-2xl relative ${isDark ? 'bg-slate-900 text-white border-slate-700' : 'bg-white text-slate-900'}`}>
-                <button onClick={onClose} className="absolute top-4 right-4 p-2 opacity-50 hover:opacity-100"><X size={24}/></button>
-                <div className="text-center mb-6 pt-4">
-                    <div className={`w-24 h-24 mx-auto rounded-full flex items-center justify-center mb-4 ${canAfford ? 'bg-orange-100 text-orange-500' : 'bg-slate-100 text-slate-400'}`}>
-                        <reward.icon size={48}/>
-                    </div>
-                    <h3 className="text-xl md:text-2xl font-black">{reward.name}</h3>
-                    <p className="text-base opacity-70 mt-1">Cost: <span className="font-bold">{reward.cost} pts</span></p>
-                </div>
-                {!canAfford && <div className="bg-red-500/10 text-red-500 p-4 rounded-xl text-center text-sm font-bold mb-6 flex items-center justify-center gap-2"><AlertCircle size={18}/> Insufficient points ({userPoints})</div>}
-                <button onClick={() => {setProc(true); onConfirm(reward);}} disabled={!canAfford || proc} className={`w-full py-4 rounded-xl font-bold text-base flex justify-center transition-transform active:scale-95 ${!canAfford ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-orange-500 hover:bg-orange-600 text-white'}`}>
-                    {proc ? <Loader2 className="animate-spin" size={24}/> : "Confirm Redeem"}
+        <div className="flex items-center overflow-hidden max-w-0 opacity-0 group-hover:max-w-[200px] group-hover:opacity-100 transition-all duration-500 ease-in-out">
+            <div className="flex items-center gap-2 pr-2 py-1 w-max">
+                <button onClick={setLanguage} className={`px-3 py-1.5 rounded-lg border font-bold text-[10px] uppercase tracking-widest transition-all ${isDark ? 'text-zinc-300 border-white/20 hover:bg-white/10 hover:text-white' : 'text-slate-700 border-slate-300 hover:bg-slate-200 hover:text-slate-900'}`}>
+                  {language === 'en' ? 'EN' : 'MS'}
                 </button>
+                <ThemeToggle isDark={isDark} setIsDark={setIsDark} />
+            </div>
+        </div>
+    </div>
+);
+
+
+// ========================================================
+// PRO AI SCANNER (LIVE CAMERA FEED + HUD)
+// ========================================================
+export const AIScannerModal = ({ isOpen, onClose, isDark }) => {
+    const videoRef = useRef(null);
+    const [scanning, setScanning] = useState(false);
+    const [result, setResult] = useState(null);
+    const [stream, setStream] = useState(null);
+    const [scanText, setScanText] = useState("INITIALIZING NEURAL NET...");
+
+    // Buka Kamera Sebenar
+    useEffect(() => { 
+        if (isOpen) {
+            startCamera();
+        } else {
+            stopCamera();
+            setScanning(false);
+            setResult(null);
+        }
+        return () => stopCamera();
+    }, [isOpen]);
+
+    const startCamera = async () => {
+        try {
+            // Cuba buka kamera belakang (environment) kalau ada
+            const mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                video: { facingMode: 'environment' } 
+            });
+            setStream(mediaStream);
+            if (videoRef.current) {
+                videoRef.current.srcObject = mediaStream;
+            }
+        } catch (err) {
+            console.error("Camera access denied:", err);
+            setScanText("CAMERA ACCESS DENIED. USING MOCK DATA.");
+        }
+    };
+
+    const stopCamera = () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            setStream(null);
+        }
+    };
+
+    const captureAndScan = () => {
+        setScanning(true);
+        // Simulasi teks AI sedang berfikir
+        setTimeout(() => setScanText("ANALYZING MATERIAL DENSITY..."), 800);
+        setTimeout(() => setScanText("MATCHING PATTERNS..."), 1600);
+        setTimeout(() => setScanText("CALCULATING CARBON OFFSET..."), 2400);
+
+        setTimeout(() => { 
+            setScanning(false); 
+            // Pilih result rawak untuk nampak real
+            const wastes = [
+                { type: 'PET Plastic Bottle', confidence: '98.5%', estPoints: '+15 PTS', color: 'text-emerald-400' },
+                { type: 'Aluminium Can', confidence: '96.2%', estPoints: '+25 PTS', color: 'text-blue-400' },
+                { type: 'Cardboard Box', confidence: '92.1%', estPoints: '+10 PTS', color: 'text-amber-400' }
+            ];
+            const randomWaste = wastes[Math.floor(Math.random() * wastes.length)];
+            setResult(randomWaste); 
+            stopCamera(); // Berhenti kamera bila dah siap scan
+        }, 3200); 
+    };
+
+    if (!isOpen) return null;
+    
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 px-4 backdrop-blur-2xl animate-in fade-in">
+            <div className={`w-full max-w-md rounded-[2.5rem] p-4 relative shadow-2xl transition-all duration-500 border ${isDark ? 'bg-zinc-950 border-white/10' : 'bg-zinc-900 border-white/20'}`}>
+                
+                {/* Header */}
+                <div className="flex justify-between items-center px-2 mb-4">
+                    <div className="flex items-center gap-2 text-emerald-500">
+                        <Scan size={20} className="animate-pulse"/>
+                        <span className="font-black tracking-widest uppercase text-xs">EduCycle Vision Pro</span>
+                    </div>
+                    <button onClick={onClose} className="opacity-50 hover:opacity-100 bg-white/10 rounded-full p-2 text-white z-10 transition-all hover:bg-red-500 hover:text-white">
+                        <X size={16}/>
+                    </button>
+                </div>
+
+                {/* Camera Viewfinder (HUD) */}
+                <div className="relative w-full h-[400px] md:h-[450px] bg-black rounded-[2rem] overflow-hidden border border-white/10 mb-4 shadow-inner">
+                    
+                    {/* Live Video Feed */}
+                    {!result && (
+                        <video 
+                            ref={videoRef} 
+                            autoPlay 
+                            playsInline 
+                            muted 
+                            className="w-full h-full object-cover opacity-70"
+                        />
+                    )}
+
+                    {/* Image Freeze Frame (Bila dah dapat result) */}
+                    {result && (
+                        <div className="w-full h-full bg-zinc-900 flex flex-col items-center justify-center">
+                            <div className="w-20 h-20 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mb-4 border border-emerald-500/50 shadow-[0_0_30px_rgba(16,185,129,0.3)]">
+                                <CheckCircle size={40}/>
+                            </div>
+                            <span className="text-white font-black tracking-widest text-lg">TARGET LOCKED</span>
+                        </div>
+                    )}
+
+                    {/* Terminator / Iron Man HUD Overlays */}
+                    {!result && (
+                        <>
+                            {/* Kotak Reticle Tepi */}
+                            <div className="absolute top-8 left-8 w-10 h-10 border-t-2 border-l-2 border-white/50 rounded-tl-2xl transition-all duration-300"></div>
+                            <div className="absolute top-8 right-8 w-10 h-10 border-t-2 border-r-2 border-white/50 rounded-tr-2xl transition-all duration-300"></div>
+                            <div className="absolute bottom-8 left-8 w-10 h-10 border-b-2 border-l-2 border-white/50 rounded-bl-2xl transition-all duration-300"></div>
+                            <div className="absolute bottom-8 right-8 w-10 h-10 border-b-2 border-r-2 border-white/50 rounded-br-2xl transition-all duration-300"></div>
+                            
+                            {/* Titik Tengah Crosshair */}
+                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
+                                <Focus size={40} className={`opacity-40 ${scanning ? 'text-emerald-400 animate-spin-slow' : 'text-white'}`} strokeWidth={1}/>
+                            </div>
+
+                            {/* Animasi Laser Scan */}
+                            {scanning && (
+                                <div className="absolute top-0 left-0 w-full h-1 bg-emerald-400 shadow-[0_0_20px_rgba(52,211,153,1)] animate-[scan_2s_ease-in-out_infinite]"></div>
+                            )}
+
+                            {/* Teks Status bawah */}
+                            <div className="absolute bottom-4 left-0 w-full text-center">
+                                <p className={`text-[10px] font-mono tracking-widest uppercase px-4 py-1 rounded-full inline-block backdrop-blur-md ${scanning ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-black/50 text-white/70'}`}>
+                                    {scanning ? scanText : "READY TO SCAN"}
+                                </p>
+                            </div>
+                        </>
+                    )}
+                    <style>{`@keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } } .animate-spin-slow { animation: spin 4s linear infinite; }`}</style>
+                </div>
+
+                {/* Control Panel / Result Area */}
+                <div className={`p-5 rounded-[1.5rem] border transition-all duration-500 ${result ? 'bg-zinc-900 border-emerald-500/30' : 'bg-black/20 border-white/5'}`}>
+                    {!scanning && !result && (
+                        <button onClick={captureAndScan} className="w-full py-4 rounded-xl font-black text-sm uppercase tracking-widest bg-white text-black hover:bg-emerald-400 transition-all active:scale-95 shadow-[0_0_20px_rgba(255,255,255,0.2)] flex items-center justify-center gap-2">
+                            <Scan size={18}/> Initiate Scan
+                        </button>
+                    )}
+
+                    {scanning && (
+                        <div className="flex flex-col items-center justify-center py-2 gap-3 text-emerald-500">
+                            <Loader2 className="animate-spin" size={24}/> 
+                            <span className="text-[10px] font-black uppercase tracking-widest opacity-70">Processing Neural Data...</span>
+                        </div>
+                    )}
+
+                    {result && (
+                        <div className="text-center animate-in slide-in-from-bottom-4">
+                            <p className="text-[9px] font-bold uppercase tracking-widest opacity-50 mb-1 text-white">Identified Material</p>
+                            <h3 className={`text-xl font-black mb-3 ${result.color}`}>{result.type}</h3>
+                            
+                            <div className="flex justify-between items-center gap-2 px-4 py-3 bg-black/40 rounded-xl border border-white/5">
+                                <div className="text-left">
+                                    <p className="text-[8px] uppercase tracking-widest opacity-50 text-white">Confidence</p>
+                                    <span className="text-sm font-black text-white">{result.confidence}</span>
+                                </div>
+                                <div className="text-right">
+                                    <p className="text-[8px] uppercase tracking-widest opacity-50 text-white">Reward</p>
+                                    <span className={`text-lg font-black ${result.color}`}>{result.estPoints}</span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Tutup Button bila siap */}
+                {result && (
+                    <button onClick={onClose} className="w-full py-4 mt-4 rounded-xl font-black text-xs uppercase tracking-widest bg-emerald-500 text-black hover:bg-emerald-400 transition-all active:scale-95 shadow-[0_0_20px_rgba(16,185,129,0.3)] flex items-center justify-center gap-2">
+                        Add to Payload <ArrowRight size={16}/>
+                    </button>
+                )}
             </div>
         </div>
     );
 };
 
-export const EcoCubeModal = ({ isOpen, onClose, isDark, topLocations }) => {
+
+// ========================================================
+// KOMPONEN-KOMPONEN LAIN YANG SEDIA ADA
+// ========================================================
+export const RadialEcoWheel = ({ onSelectWaste, isDark }) => {
+    const [open, setOpen] = useState(false);
+    const radius = window.innerWidth < 640 ? 70 : 85; 
+    return (
+        <div className="relative flex items-center justify-center w-full h-full min-h-[200px] md:min-h-[220px]">
+            {WASTE_OPTIONS.map((item, index) => {
+                const angle = (index * (360 / WASTE_OPTIONS.length)) * (Math.PI / 180);
+                const x = open ? Math.cos(angle) * radius : 0;
+                const y = open ? Math.sin(angle) * radius : 0;
+                return (
+                    <button 
+                        key={item.id} 
+                        onClick={() => { setOpen(false); onSelectWaste(item.id); }} 
+                        className={`absolute z-10 w-12 h-12 md:w-14 md:h-14 rounded-full shadow-xl flex items-center justify-center border-2 transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group ${isDark ? 'bg-slate-800 border-slate-600 text-slate-300 hover:border-emerald-400 hover:text-emerald-400' : 'bg-white border-slate-200 text-slate-600 hover:border-emerald-500 hover:text-emerald-500'}`} 
+                        style={{ transform: `translate(${x}px, ${y}px) scale(${open ? 1 : 0.4})`, opacity: open ? 1 : 0, transitionDelay: `${open ? index * 40 : 0}ms` }}
+                    >
+                        <item.icon size={18} strokeWidth={2} className="md:w-5 md:h-5"/>
+                        <span className="absolute -bottom-6 md:-bottom-7 text-[8px] md:text-[9px] font-bold tracking-widest uppercase bg-black/80 text-white px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">{item.id}</span>
+                    </button>
+                );
+            })}
+            {!open && <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-emerald-500/30 rounded-full animate-ping"></div>}
+            <button onClick={() => setOpen(!open)} className={`relative z-20 w-16 h-16 md:w-20 md:h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-[0_0_30px_rgba(16,185,129,0.5)] ${open ? 'bg-red-500 text-white rotate-45 hover:bg-red-600 hover:shadow-red-500/50' : 'bg-emerald-500 text-white hover:bg-emerald-400 hover:scale-105 active:scale-95'}`}><Plus size={32} strokeWidth={2.5}/></button>
+            <div className={`absolute bottom-0 md:bottom-2 text-center transition-all duration-300 ${open ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'}`}><p className="text-[9px] md:text-[10px] font-bold uppercase tracking-widest opacity-50 mt-4">Tap to Recycle</p></div>
+        </div>
+    );
+};
+
+export const PaymentModal = ({ isOpen, onClose, onPaymentSuccess, isDark }) => {
+    const [amount, setAmount] = useState(50);
+    const [method, setMethod] = useState('fpx');
+    const [status, setStatus] = useState('idle'); 
+    
+    if (!isOpen) return null;
+    
+    const handlePay = () => {
+        setStatus('processing');
+        let paymentLink = method === 'fpx' ? "https://toyyibpay.com" : "https://stripe.com"; 
+        window.open(paymentLink, '_blank');
+        setTimeout(() => { 
+          setStatus('success'); 
+          setTimeout(() => { 
+            onPaymentSuccess(amount); 
+            setStatus('idle'); 
+            onClose(); 
+          }, 3000); 
+        }, 2000);
+    };
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-xl animate-in fade-in">
+            <div className={`w-full max-w-md rounded-[2.5rem] p-6 md:p-8 relative shadow-2xl transition-all duration-500 ${glassClass(isDark)}`}>
+                {status === 'idle' && (
+                    <>
+                        <button onClick={onClose} className="absolute top-4 right-4 md:top-6 md:right-6 opacity-50 hover:opacity-100 bg-black/10 rounded-full p-2"><X size={20}/></button>
+                        <div className="text-center mb-6 mt-4 md:mt-0"><div className="w-14 h-14 md:w-16 md:h-16 mx-auto bg-emerald-500/20 text-emerald-500 border border-emerald-500/30 rounded-2xl flex items-center justify-center mb-3"><HeartHandshake size={24}/></div><h2 className="text-xl md:text-2xl font-black tracking-tight">Support Our Mission</h2><p className="text-[10px] md:text-xs opacity-60 font-bold uppercase tracking-widest mt-1">Select Donation Amount</p></div>
+                        <div className="grid grid-cols-3 gap-2 md:gap-3 mb-6">
+                            {[10, 50, 100].map(val => (
+                                <button key={val} onClick={() => setAmount(val)} className={`py-2 md:py-3 rounded-xl font-black text-base md:text-lg border-2 transition-all ${amount === val ? 'border-emerald-500 bg-emerald-500/20 text-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.2)]' : isDark ? 'border-white/10 text-white hover:bg-white/5' : 'border-slate-200 text-slate-800 hover:bg-slate-50'}`}>RM{val}</button>
+                            ))}
+                        </div>
+                        <div className="mb-6"><p className="text-[9px] md:text-[10px] font-bold uppercase tracking-widest opacity-50 mb-3 text-center">Payment Method</p><div className="grid grid-cols-2 gap-3"><div onClick={() => setMethod('fpx')} className={`p-3 md:p-4 rounded-xl border-2 text-center cursor-pointer flex flex-col items-center gap-2 transition-all ${method === 'fpx' ? 'border-blue-500 bg-blue-500/10 text-blue-500' : isDark ? 'border-white/10 opacity-50 hover:opacity-100' : 'border-slate-200 opacity-50 hover:opacity-100'}`}><Building2 size={20}/><span className="text-[10px] md:text-xs font-bold">FPX Online</span></div><div onClick={() => setMethod('card')} className={`p-3 md:p-4 rounded-xl border-2 text-center cursor-pointer flex flex-col items-center gap-2 transition-all ${method === 'card' ? 'border-purple-500 bg-purple-500/10 text-purple-500' : isDark ? 'border-white/10 opacity-50 hover:opacity-100' : 'border-slate-200 opacity-50 hover:opacity-100'}`}><CreditCard size={20}/><span className="text-[10px] md:text-xs font-bold">Card</span></div></div></div>
+                        <button onClick={handlePay} className={`w-full py-4 rounded-2xl font-black text-xs md:text-sm tracking-widest uppercase transition-all active:scale-95 shadow-xl flex justify-center items-center gap-2 ${isDark ? 'bg-emerald-500 text-slate-900 hover:bg-emerald-400' : 'bg-slate-900 text-white'}`}>Pay RM{amount}.00 <ArrowRight size={16}/></button>
+                    </>
+                )}
+                {status === 'processing' && (<div className="py-12 text-center flex flex-col items-center"><Loader2 size={40} className="text-emerald-500 animate-spin mb-6" /><h3 className="text-lg md:text-xl font-black tracking-tight">Redirecting...</h3></div>)}
+                {status === 'success' && (<div className="py-12 text-center flex flex-col items-center animate-in zoom-in"><div className="w-20 h-20 bg-emerald-500 text-white rounded-full flex items-center justify-center mb-6"><CheckCircle size={40}/></div><h3 className="text-2xl md:text-3xl font-black text-emerald-500">Logged</h3><p className="text-xs md:text-sm font-bold opacity-80 mt-2">Thank you!</p></div>)}
+            </div>
+        </div>
+    );
+};
+
+export const EcoCubeModal = ({ isOpen, onClose, isDark, topLocations = [] }) => {
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-            <div className={`w-full max-w-md md:max-w-lg p-6 md:p-8 rounded-3xl shadow-2xl relative ${isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'}`}>
-                <button onClick={onClose} className="absolute top-4 right-4 p-2 opacity-50 hover:opacity-100"><X size={24}/></button>
-                <div className="flex items-center gap-4 mb-6">
-                    <div className="bg-emerald-500 p-4 rounded-xl text-white"><Package size={28}/></div>
-                    <div><h3 className="text-2xl font-black">Eco-Cube Hub</h3><p className="text-sm opacity-70">Current Top Locations</p></div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-md">
+            <div className={`w-full max-w-lg p-6 md:p-8 rounded-[2rem] md:rounded-[2.5rem] relative shadow-2xl ${glassClass(isDark)}`}>
+                <button onClick={onClose} className="absolute top-4 right-4 opacity-50 hover:opacity-100 bg-black/10 rounded-full p-2"><X size={20}/></button>
+                <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 sm:mb-8 mt-4 sm:mt-0 text-center sm:text-left"><div className="bg-emerald-500/20 border border-emerald-500/30 p-3 sm:p-4 rounded-2xl text-emerald-500"><Package size={24} className="sm:w-7 sm:h-7"/></div><div><h3 className="text-xl sm:text-2xl font-black tracking-tight">Eco-Cube Matrix</h3><p className="text-[10px] sm:text-xs opacity-60 font-bold tracking-widest uppercase mt-1">Active Drop Zones</p></div></div>
+                <div className={`rounded-2xl sm:rounded-3xl border overflow-x-auto mb-4 sm:mb-8 ${isDark ? 'border-white/10' : 'border-black/5'}`}>
+                    <table className="w-full text-xs sm:text-sm text-left min-w-[300px]"><thead className={isDark ? 'bg-white/5' : 'bg-black/5'}><tr><th className="p-4 sm:p-5 font-bold opacity-60 uppercase tracking-widest text-[9px] sm:text-[10px]">Rank</th><th className="p-4 sm:p-5 font-bold opacity-60 uppercase tracking-widest text-[9px] sm:text-[10px]">Coordinates</th></tr></thead><tbody className={`divide-y ${isDark ? 'divide-white/5' : 'divide-black/5'}`}>{topLocations.map((loc, idx) => (<tr key={idx} className="transition-colors hover:bg-white/5"><td className="p-4 sm:p-5 font-black text-emerald-500 text-base sm:text-lg">0{idx+1}</td><td className="p-4 sm:p-5 font-bold text-sm sm:text-base">{loc.name}</td></tr>))}</tbody></table>
                 </div>
-                <div className={`rounded-xl border overflow-hidden mb-6 ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
-                    <table className="w-full text-sm md:text-base text-left">
-                        <thead className={isDark ? 'bg-slate-800' : 'bg-slate-50'}><tr><th className="p-4">Rank</th><th className="p-4">Location</th></tr></thead>
-                        <tbody className="divide-y divide-slate-200/20">{topLocations.map((loc, idx) => (<tr key={idx}><td className="p-4 font-bold text-emerald-500">#{idx+1}</td><td className="p-4 font-medium">{loc.name}</td></tr>))}</tbody>
-                    </table>
-                </div>
-                <button onClick={onClose} className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base rounded-xl transition-colors">Got it!</button>
             </div>
         </div>
     );
 };
 
-export const ShopModal = ({ isOpen, onClose, products, isDark }) => {
+export const ShopModal = ({ isOpen, onClose, products = [], isDark }) => {
     const [purchasing, setPurchasing] = useState(null);
     if (!isOpen) return null;
-    const handleBuy = (id) => {
-        setPurchasing(id);
-        setTimeout(async () => {
-            const product = products.find(p => p.id === id);
-            await supabase.from('products').update({ sold: (product.sold || 0) + 1 }).eq('id', id);
-            setPurchasing(null);
-            alert("Thank you! Order placed.");
-        }, 1000);
+
+    const handleBuy = (id) => { 
+        setPurchasing(id); 
+        setTimeout(() => { setPurchasing(null); alert("Order Placed!"); }, 1000); 
     };
+
     return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-            <div className={`w-full max-w-2xl p-6 md:p-8 rounded-3xl shadow-2xl relative max-h-[85vh] flex flex-col ${isDark ? 'bg-slate-900 text-white border-slate-700' : 'bg-white text-slate-900'}`}>
-                <button onClick={onClose} className="absolute top-4 right-4 p-2 opacity-50 hover:opacity-100"><X size={24}/></button>
-                <div className="flex items-center gap-4 mb-8">
-                    <div className="bg-orange-500 p-4 rounded-xl text-white shadow-lg"><ShoppingBag size={28}/></div>
-                    <div><h3 className="text-2xl font-black">Recycle Shop</h3><p className="text-sm opacity-70">Support our green initiative.</p></div>
-                </div>
-                <div className="overflow-y-auto flex-1 pr-2">
-                    {products?.length === 0 ? <p className="text-center py-20 opacity-50 text-lg">No items on the shelf yet.</p> : (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-md py-10">
+            <div className={`w-full max-w-3xl p-6 md:p-8 rounded-[2rem] md:rounded-[3rem] shadow-2xl relative max-h-full flex flex-col ${glassClass(isDark)}`}>
+                <button onClick={onClose} className="absolute top-4 right-4 md:top-6 md:right-6 opacity-50 hover:opacity-100 bg-black/10 rounded-full p-2"><X size={20}/></button>
+                <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 sm:mb-10 mt-4 sm:mt-0 text-center sm:text-left"><div className="bg-orange-500/20 border border-orange-500/30 p-3 sm:p-4 rounded-2xl text-orange-500"><ShoppingBag size={24} className="sm:w-7 sm:h-7"/></div><div><h3 className="text-xl sm:text-2xl font-black tracking-tight">Eco Market</h3><p className="text-[10px] sm:text-xs opacity-60 font-bold tracking-widest uppercase mt-1">Redeem Merchandise</p></div></div>
+                <div className="overflow-y-auto flex-1 pr-2 pb-4">
+                    {products.length === 0 ? (<p className="text-center py-10 opacity-50 font-bold text-sm">Inventory Empty.</p>) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
-                            {products?.map(p => (
-                                <div key={p.id} className={`p-4 rounded-2xl border flex flex-col ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-slate-100 shadow-sm'}`}>
-                                    <div className="h-40 bg-slate-200 rounded-xl mb-4 overflow-hidden"><img src={p.img} className="w-full h-full object-cover"/></div>
-                                    <h4 className="font-bold text-base mb-1 truncate">{p.name}</h4>
-                                    <div className="flex justify-between items-end mt-auto pt-3 border-t border-slate-500/20">
-                                        <div><p className="text-xs opacity-60 mb-1">{p.sold || 0} sold</p><p className="text-emerald-500 font-black text-sm md:text-base">{p.price}</p></div>
-                                        <button onClick={() => handleBuy(p.id)} className="bg-emerald-500 text-white p-3 rounded-xl hover:bg-emerald-600 transition-transform active:scale-95">{purchasing === p.id ? <Loader2 size={20} className="animate-spin"/> : <ShoppingBag size={20}/>}</button>
-                                    </div>
+                            {products.map(p => (
+                                <div key={p.id} className={`p-4 md:p-5 rounded-2xl md:rounded-3xl border flex flex-col transition-all hover:-translate-y-1 hover:border-emerald-500 ${isDark ? 'bg-white/5 border-white/10' : 'bg-white/50 border-black/5'}`}>
+                                    <div className="h-32 md:h-36 bg-black/10 rounded-xl md:rounded-2xl mb-4 overflow-hidden"><img src={p.img} className="w-full h-full object-cover"/></div><h4 className="font-black text-sm md:text-base mb-1 truncate">{p.name}</h4><div className="flex justify-between items-end mt-auto pt-3 border-t border-black/5 dark:border-white/10"><div><p className="text-[8px] md:text-[10px] font-bold uppercase tracking-widest opacity-50 mb-1">{p.sold || 0} Acquired</p><p className="text-emerald-500 font-black text-xs md:text-sm">{p.price}</p></div><button onClick={() => handleBuy(p.id)} className="bg-emerald-500 text-white p-2.5 md:p-3 rounded-lg md:rounded-xl hover:bg-emerald-400 transition-transform active:scale-95 shadow-lg shadow-emerald-500/30">{purchasing === p.id ? <Loader2 size={16} className="animate-spin"/> : <ShoppingBag size={16}/>}</button></div>
                                 </div>
                             ))}
                         </div>
                     )}
                 </div>
-            </div>
-        </div>
-    );
-};
-
-export const DonateModal = ({ isOpen, onClose, isDark }) => {
-  const [copied, setCopied] = useState(false);
-  if (!isOpen) return null;
-  const handleCopy = () => { navigator.clipboard.writeText("8001234567"); setCopied(true); setTimeout(() => setCopied(false), 2000); };
-  return (
-    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-      <div className={`w-full max-w-sm md:max-w-md p-6 md:p-8 rounded-3xl shadow-2xl relative ${isDark ? 'bg-slate-900 text-white border-slate-700' : 'bg-white text-slate-900'}`}>
-        <button onClick={onClose} className="absolute top-4 right-4 p-2 opacity-50 hover:opacity-100"><X size={24}/></button>
-        <div className="text-center mb-8">
-            <h3 className="text-2xl md:text-3xl font-black mb-2 flex items-center justify-center gap-3"><Heart size={32} className="text-red-500 fill-red-500"/> Donate</h3>
-            <p className="text-sm md:text-base opacity-70">Scan to contribute to our eco-mission.</p>
-        </div>
-        <div className="bg-white p-4 rounded-2xl w-48 h-48 md:w-56 md:h-56 mx-auto mb-8 flex items-center justify-center border-4 border-slate-100"><img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=DuitNow-EduCycle-Donation" alt="QR" className="w-full h-full"/></div>
-        <div className={`p-4 md:p-5 rounded-xl flex items-center justify-between mb-8 ${isDark ? 'bg-slate-800' : 'bg-slate-50'}`}>
-            <div className="text-left"><p className="text-xs font-bold uppercase opacity-50 mb-1">CIMB Bank</p><p className="font-mono font-bold text-lg md:text-xl tracking-wider">8001234567</p><p className="text-sm opacity-70">EduCycle Ventures</p></div>
-            <button onClick={handleCopy} className={`p-3 md:p-4 rounded-xl transition-all ${copied ? 'bg-emerald-500 text-white' : isDark ? 'bg-slate-700 hover:bg-slate-600' : 'bg-white shadow-sm hover:bg-slate-200 border'}`}>{copied ? <Check size={24}/> : <Copy size={24}/>}</button>
-        </div>
-        <button onClick={onClose} className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base rounded-xl transition-transform active:scale-95">I have transferred</button>
-      </div>
-    </div>
-  );
-};
-
-export const ParticipantsModal = ({ isOpen, onClose, participants, isDark }) => {
-    if(!isOpen) return null;
-    return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-            <div className={`w-full max-w-lg p-6 md:p-8 rounded-3xl shadow-2xl relative max-h-[80vh] flex flex-col ${isDark ? 'bg-slate-900 text-white border-slate-700' : 'bg-white text-slate-900'}`}>
-                <button onClick={onClose} className="absolute top-4 right-4 p-2 opacity-50 hover:opacity-100"><X size={24}/></button>
-                <h3 className="text-xl md:text-2xl font-black mb-6 flex items-center gap-3"><Users className="text-blue-500" size={28}/> Participant List</h3>
-                <div className="overflow-y-auto flex-1 pr-2">
-                    {participants?.length === 0 ? <p className="text-center py-10 opacity-50 text-base">No participants yet.</p> : (
-                        <table className="w-full text-left text-sm md:text-base">
-                            <thead className={`sticky top-0 ${isDark ? 'bg-slate-900' : 'bg-white'}`}><tr className="border-b opacity-50"><th className="pb-3 font-bold">Name</th><th className="pb-3 font-bold">Email</th></tr></thead>
-                            <tbody className="divide-y opacity-90">{participants?.map((p, idx) => (<tr key={idx}><td className="font-bold py-4">{p.student_name}</td><td className="py-4 opacity-70">{p.student_email}</td></tr>))}</tbody>
-                        </table>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
-};
-
-export const MembershipPayModal = ({ isOpen, onClose, onSuccess, isDark }) => {
-    const [processing, setProcessing] = useState(false);
-    if (!isOpen) return null;
-    const handlePay = () => { setProcessing(true); setTimeout(() => { setProcessing(false); onSuccess("UK" + Math.floor(100000 + Math.random() * 900000)); }, 1500); };
-    return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-            <div className={`w-full max-w-sm md:max-w-md p-8 md:p-10 rounded-3xl shadow-2xl relative text-center ${isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'}`}>
-                <button onClick={onClose} className="absolute top-4 right-4 p-2 opacity-50 hover:opacity-100"><X size={24}/></button>
-                <div className="w-20 h-20 bg-yellow-400 rounded-full mx-auto mb-6 flex items-center justify-center shadow-lg animate-bounce"><Star size={40} className="text-white fill-white"/></div>
-                <h3 className="text-2xl md:text-3xl font-black mb-3">Upgrade to Premium</h3>
-                <p className="text-sm md:text-base opacity-70 mb-8">Unlock exclusive volunteering events.</p>
-                <div className={`p-5 rounded-xl mb-8 flex justify-between items-center ${isDark ? 'bg-slate-800' : 'bg-slate-50'}`}><span className="font-bold text-base">Fee</span><span className="font-black text-2xl text-emerald-500">RM 10.00</span></div>
-                <button onClick={handlePay} disabled={processing} className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base rounded-xl flex items-center justify-center gap-3 transition-transform active:scale-95">{processing ? <Loader2 size={24} className="animate-spin"/> : "Pay Now & Join"}</button>
-            </div>
-        </div>
-    );
-};
-
-export const NewsModal = ({ isOpen, onClose, news, isDark }) => {
-    if (!isOpen) return null;
-    return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-            <div className={`w-full max-w-md md:max-w-lg p-6 md:p-8 rounded-3xl shadow-2xl relative max-h-[80vh] flex flex-col ${isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'}`}>
-                <button onClick={onClose} className="absolute top-4 right-4 p-2 opacity-50 hover:opacity-100"><X size={24}/></button>
-                <h3 className="text-xl md:text-2xl font-black mb-6 flex items-center gap-3"><Megaphone size={28} className="text-red-500"/> Latest Updates</h3>
-                <div className="overflow-y-auto flex-1 pr-2">
-                    {news?.length === 0 ? <p className="text-center py-10 opacity-50 text-base">No updates available.</p> : (
-                        <div className="space-y-4">
-                            {news?.map(n => (
-                                <div key={n.id} className={`p-5 rounded-2xl border ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
-                                    <span className="text-xs font-bold uppercase opacity-60 mb-2 block">{n.date}</span>
-                                    <h4 className="font-bold text-base md:text-lg mb-2">{n.title}</h4>
-                                    <p className="text-sm md:text-base opacity-70 leading-relaxed">{n.content}</p>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
-};
-
-export const VolunteerModal = ({ isOpen, onClose, event, onConfirm, isDark }) => {
-    const [selectedRole, setSelectedRole] = useState(null);
-    const [roleCounts, setRoleCounts] = useState({});
-    const [loadingCounts, setLoadingCounts] = useState(true);
-
-    useEffect(() => { if (isOpen && event) fetchCounts(); }, [isOpen, event]);
-    const fetchCounts = async () => { setLoadingCounts(true); const { data } = await supabase.from('event_volunteers').select('role').eq('event_id', event?.id); if (data) { const counts = {}; data.forEach(item => { counts[item.role] = (counts[item.role] || 0) + 1; }); setRoleCounts(counts); } setLoadingCounts(false); };
-
-    if (!isOpen || !event) return null;
-    const totalNeeded = event.volunteers_needed || 20; 
-    const limitPerRole = Math.ceil(totalNeeded / 4);
-
-    return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-            <div className={`w-full max-w-md md:max-w-lg p-6 md:p-8 rounded-3xl shadow-2xl relative ${isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'}`}>
-                <button onClick={onClose} className="absolute top-4 right-4 p-2 opacity-50 hover:opacity-100"><X size={24}/></button>
-                <div className="mb-8">
-                    <h3 className="text-xl md:text-2xl font-black mb-2">Volunteer Registration</h3>
-                    <p className="text-sm md:text-base opacity-70">Event: {event.title}</p>
-                    <p className="text-sm md:text-base text-emerald-500 font-bold mt-1">Target: {totalNeeded} Volunteers</p>
-                </div>
-                <p className="text-sm md:text-base font-bold mb-4">Select Role:</p>
-                {loadingCounts ? <div className="text-center py-6"><Loader2 size={32} className="animate-spin mx-auto opacity-50"/></div> : (
-                    <div className="grid grid-cols-1 gap-3 md:gap-4 mb-8">
-                        {VOLUNTEER_ROLES.map(role => {
-                            const currentCount = roleCounts[role.name] || 0; const isFull = currentCount >= limitPerRole;
-                            return (
-                                <div key={role.id} onClick={() => !isFull && setSelectedRole(role.id)} className={`p-4 rounded-xl border-2 flex justify-between items-center transition-all ${isFull ? 'opacity-50 grayscale' : 'cursor-pointer'} ${selectedRole === role.id ? 'border-emerald-500 bg-emerald-500/10' : isDark ? 'border-slate-700 hover:border-slate-600' : 'border-slate-200 hover:border-emerald-100'}`}>
-                                    <div className="flex items-center gap-4">
-                                        <div className={`${role.color} p-3 rounded-xl text-white`}><role.icon size={20}/></div>
-                                        <div><span className="text-sm md:text-base font-bold block">{role.name}</span><span className={`text-xs font-bold ${isFull ? 'text-red-500' : 'text-emerald-600'}`}>{isFull ? "FULL" : `${limitPerRole - currentCount} slots left`}</span></div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-                <button disabled={!selectedRole} onClick={() => onConfirm(event.id, VOLUNTEER_ROLES.find(r => r.id === selectedRole).name)} className={`w-full py-4 font-bold text-base rounded-xl transition-transform ${selectedRole ? 'bg-emerald-600 text-white active:scale-95 shadow-lg' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}`}>Confirm Registration</button>
             </div>
         </div>
     );

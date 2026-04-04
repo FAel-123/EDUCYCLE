@@ -1,0 +1,21 @@
+{
+  "name": "EduCycle Portal",
+  "short_name": "EduCycle",
+  "description": "Campus Sustainable Energy Revolution",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/802/802250.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/802/802250.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
